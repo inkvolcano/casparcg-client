@@ -1219,7 +1219,9 @@ bool RundownMovieWidget::clipTime(double* elapsed, double* total, bool* paused)
 void RundownMovieWidget::checkFrozen()
 {
     const bool now = FrozenRules::isFrozen(QDateTime::currentMSecsSinceEpoch(), this->lastTimeChange, this->lastTime,
-                                           this->lastTotal, this->playing, this->paused, frozenAfterMs());
+                                           ClipWindow::from(this->lastTime, this->lastTotal, this->fileModel.getClip(),
+                                                            this->fileModel.getTotalClip()).out,
+                                           this->playing, this->paused, frozenAfterMs());
     if (now != this->frozen)
         setFrozen(now);
 
