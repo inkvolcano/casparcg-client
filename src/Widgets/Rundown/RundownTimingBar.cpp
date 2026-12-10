@@ -149,7 +149,7 @@ double RundownTimingBar::itemSeconds(QTreeWidgetItem* item) const
     }
 
     return RundownTiming::durationSeconds(command->getDuration(),
-        RundownWidgetHelper::getDurationUnit() == Output::DEFAULT_DELAY_IN_MILLISECONDS, fps);
+        RundownWidgetHelper::getDurationUnit() != Output::DEFAULT_DELAY_IN_FRAMES, fps);
 }
 
 // Adds the item's leaves in play order and returns its length. countAsLeaves is

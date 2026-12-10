@@ -330,7 +330,7 @@ void RundownCommitWidget::executePlayPreview()
         {
             const QSharedPointer<CasparDevice>  deviceShadow = DeviceManager::getInstance().getDeviceByName(model.getName());
             if (deviceShadow != NULL && deviceShadow->isConnected())
-                deviceShadow->setCommit(deviceModel->getPreviewChannel());
+                deviceShadow->setCommit(model.getPreviewChannel());
         }
     }
 }

@@ -173,7 +173,7 @@ void InspectorOutputWidget::toggleDurationUnit()
         return;
 
     QString currentUnit = DatabaseManager::getInstance().getConfigurationByName("DurationUnit").getValue();
-    QString newUnit = (currentUnit == Output::DEFAULT_DELAY_IN_MILLISECONDS)
+    QString newUnit = (currentUnit != Output::DEFAULT_DELAY_IN_FRAMES)
                         ? Output::DEFAULT_DELAY_IN_FRAMES
                         : Output::DEFAULT_DELAY_IN_MILLISECONDS;
 

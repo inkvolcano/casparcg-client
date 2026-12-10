@@ -46,9 +46,14 @@ void CloneGroupRegistry::unregisterCommand(AbstractCommand* command)
         if (it->size() == 1)
         {
             // Auto-dissolve: only one member left, unlink it.
+            const QString groupId = it.key();
             AbstractCommand* remaining = *it->begin();
-            it = groups.erase(it); // Remove group first so re-entrant call finds nothing.
+            groups.erase(it); // Remove group first so re-entrant call finds nothing.
             remaining->setCloneGroupId("");
+            // setCloneGroupId re-enters unregisterCommand, which can erase
+            // other groups (any left with one member), so the iterator may
+            // point at freed memory: carry on from the next group by key.
+            it = groups.lowerBound(groupId);
         }
         else if (it->isEmpty())
         {

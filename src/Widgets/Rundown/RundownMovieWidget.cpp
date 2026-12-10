@@ -1270,7 +1270,12 @@ void RundownMovieWidget::fpsSubscriptionReceived(const QString& predicate, const
 {
     Q_UNUSED(predicate);
 
-    this->fileModel.setFramesPerSecond(arguments.at(0).toDouble());
+    // CasparCG 2.4 sends [numerator * field count, denominator]: [50, 1] for
+    // 50p, [60000, 1001] for 59.94. Divide when the second value is there.
+    double fps = arguments.at(0).toDouble();
+    if (arguments.count() > 1 && arguments.at(1).toDouble() > 0)
+        fps /= arguments.at(1).toDouble();
+    this->fileModel.setFramesPerSecond(fps);
 
     updateOscWidget();
 }
