@@ -96,6 +96,7 @@ class WIDGETS_EXPORT RundownMovieWidget : public QWidget, Ui::RundownMovieWidget
         QTimer frozenTimer;
         qint64 lastTimeChange = 0;
         double lastTime = -1;
+        double lastTotal = 0; // the last total time reported, for checkFrozen (known issue 72)
         bool frozen = false;
         QLabel* frozenBadge = nullptr;
         void checkFrozen();

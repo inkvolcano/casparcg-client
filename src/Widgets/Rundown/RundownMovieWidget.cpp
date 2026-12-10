@@ -1190,6 +1190,7 @@ void RundownMovieWidget::timeSubscriptionReceived(const QString& predicate, cons
 
     this->fileModel.setTime(arguments.at(0).toDouble());
     this->fileModel.setTotalTime(arguments.at(1).toDouble());
+    this->lastTotal = arguments.at(1).toDouble();
 
     // A time that moved: not frozen, and looked at again three seconds on.
     const double time = arguments.at(0).toDouble();
@@ -1218,7 +1219,7 @@ bool RundownMovieWidget::clipTime(double* elapsed, double* total, bool* paused)
 void RundownMovieWidget::checkFrozen()
 {
     const bool now = FrozenRules::isFrozen(QDateTime::currentMSecsSinceEpoch(), this->lastTimeChange, this->lastTime,
-                                           this->fileModel.getTotalTime(), this->playing, this->paused, frozenAfterMs());
+                                           this->lastTotal, this->playing, this->paused, frozenAfterMs());
     if (now != this->frozen)
         setFrozen(now);
 
