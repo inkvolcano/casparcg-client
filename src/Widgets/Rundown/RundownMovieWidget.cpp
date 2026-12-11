@@ -114,7 +114,15 @@ RundownMovieWidget::RundownMovieWidget(const LibraryModel& model, QWidget* paren
         // A Clear Output on our channel (or our exact layer) is a panic action — kill the loop.
         if (deviceName == this->model.getDeviceName() && channel == this->command.getChannel()
             && (videolayer == -1 || videolayer == this->command.getVideolayer()))
+        {
             this->autoLoopController.stop();
+            // Off air: the time standing still now is not a freeze.
+            this->frozenTimer.stop();
+            this->lastTimeChange = 0;
+            this->lastTime = -1;
+            if (this->frozen)
+                setFrozen(false);
+        }
     });
     QObject::connect(&EventManager::getInstance(), &EventManager::stopAllAutoLoops, this,
                      [this]() { this->autoLoopController.stop(); });
