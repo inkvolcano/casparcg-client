@@ -120,6 +120,7 @@ RundownMovieWidget::RundownMovieWidget(const LibraryModel& model, QWidget* paren
             this->frozenTimer.stop();
             this->lastTimeChange = 0;
             this->lastTime = -1;
+            this->cleared = true;
             if (this->frozen)
                 setFrozen(false);
         }
@@ -648,6 +649,7 @@ void RundownMovieWidget::executePlay()
     this->paused = false;
     this->loaded = false;
     this->playing = true;
+    this->cleared = false;
     this->hasSentAutoPlay = false;
     this->fireAtEndOfClip = false;
 
@@ -795,6 +797,7 @@ void RundownMovieWidget::executeNext()
         this->paused = false;
         this->loaded = false;
         this->playing = true;
+        this->cleared = false;
         this->hasSentAutoPlay = false;
         this->fireAtEndOfClip = false;
 
@@ -1229,7 +1232,7 @@ void RundownMovieWidget::checkFrozen()
     const bool now = FrozenRules::isFrozen(QDateTime::currentMSecsSinceEpoch(), this->lastTimeChange, this->lastTime,
                                            ClipWindow::from(this->lastTime, this->lastTotal, this->fileModel.getClip(),
                                                             this->fileModel.getTotalClip()).out,
-                                           this->playing, this->paused, frozenAfterMs());
+                                           this->playing && !this->cleared, this->paused, frozenAfterMs());
     if (now != this->frozen)
         setFrozen(now);
 
