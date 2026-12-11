@@ -653,7 +653,7 @@ namespace RundownWidgetHelper
 
         QString unit = getDelayUnit();
         double seconds = 0;
-        if (unit == Output::DEFAULT_DELAY_IN_MILLISECONDS)
+        if (unit != Output::DEFAULT_DELAY_IN_FRAMES)
             seconds = value / 1000.0;
         else
         {
@@ -672,7 +672,7 @@ namespace RundownWidgetHelper
 
         QString unit = getDurationUnit();
         double seconds = 0;
-        if (unit == Output::DEFAULT_DELAY_IN_MILLISECONDS)
+        if (unit != Output::DEFAULT_DELAY_IN_FRAMES)
             seconds = value / 1000.0;
         else
         {

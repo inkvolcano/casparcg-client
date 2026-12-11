@@ -60,6 +60,7 @@ void HttpGetCommand::readProperties(boost::property_tree::wptree& pt)
     setUrl(QString::fromStdWString(pt.get(L"url", Http::DEFAULT_URL.toStdWString())));
     setTriggerOnNext(pt.get(L"triggeronnext", Http::DEFAULT_TRIGGER_ON_NEXT));
 
+    this->models.clear();
     if (pt.count(L"httpdata") > 0)
     {
         for (const boost::property_tree::wptree::value_type &value : pt.get_child(L"httpdata"))

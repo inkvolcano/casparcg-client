@@ -16,6 +16,7 @@
 #include <QtCore/QDateTime>
 #include <QtCore/QString>
 #include <QtCore/QTime>
+#include <QtCore/QTimeZone>
 
 namespace TimeTriggerRules
 {
@@ -39,13 +40,28 @@ namespace TimeTriggerRules
         return time.isValid() ? time.toString("HH:mm:ss") : QString();
     }
 
+    // The moment a wall-clock time names on a day; a time in the hour the
+    // clock skips is the end of that gap (03:00 on the spring night).
+    inline QDateTime onDay(const QDate& date, const QTime& at)
+    {
+        const QDateTime moment(date, at);
+        // Qt 6.4-6.6 make a time in the gap invalid; 6.7 and later move it
+        // on by the gap's length (02:30 becomes 03:30).
+        if (moment.isValid() && moment.date() == date && moment.time() == at)
+            return moment;
+        const QTimeZone zone = QTimeZone::systemTimeZone();
+        const QTimeZone::OffsetData change =
+            zone.nextTransition(QDateTime(date.addDays(-1), QTime(12, 0)));
+        return change.atUtc.isValid() ? change.atUtc.toLocalTime() : moment;
+    }
+
     // The next moment `at` comes round, from `now`: today, or tomorrow when it
     // has gone by today.
     inline QDateTime next(const QTime& at, const QDateTime& now)
     {
-        QDateTime candidate(now.date(), at);
+        QDateTime candidate = onDay(now.date(), at);
         if (candidate <= now)
-            candidate = candidate.addDays(1);
+            candidate = onDay(now.date().addDays(1), at);
         return candidate;
     }
 
@@ -59,9 +75,9 @@ namespace TimeTriggerRules
         // fire everything it slept through when it wakes.
         if (lastLook.secsTo(now) > 60)
             return false;
-        QDateTime moment(lastLook.date(), at);
+        QDateTime moment = onDay(lastLook.date(), at);
         if (moment <= lastLook)
-            moment = moment.addDays(1);
+            moment = onDay(lastLook.date().addDays(1), at);
         return moment <= now;
     }
 

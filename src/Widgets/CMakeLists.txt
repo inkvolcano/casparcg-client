@@ -487,6 +487,9 @@ set(Widgets1_resource_files
     "Stylesheets/Flat/Linux.css"
     "Stylesheets/Flat/Mac.css"
     "Stylesheets/Flat/Windows.css"
+    "Stylesheets/Light/Default.css"
+    "Stylesheets/Light/Extended.css"
+    "Stylesheets/Light/Windows.css"
 )
 
 qt_add_resources(widgets "Widgets1"

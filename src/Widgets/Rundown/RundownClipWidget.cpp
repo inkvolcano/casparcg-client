@@ -343,7 +343,7 @@ void RundownClipWidget::executePlay()
         if (deviceShadow != NULL && deviceShadow->isConnected())
             deviceShadow->setClipping(this->command.getChannel(), this->command.getVideolayer(), this->command.getLeft(),
                                       this->command.getTop(), this->command.getWidth(), this->command.getHeight(),
-                                      this->command.getDuration(), this->command.getTween(), this->command.getDefer());
+                                      this->command.getTransitionDuration(), this->command.getTween(), this->command.getDefer());
     }
 
     if (this->markUsedItems)
@@ -374,7 +374,7 @@ void RundownClipWidget::executePlayPreview()
             if (deviceShadow != NULL && deviceShadow->isConnected())
                 deviceShadow->setClipping(model.getPreviewChannel(), this->command.getVideolayer(), this->command.getLeft(),
                                           this->command.getTop(), this->command.getWidth(), this->command.getHeight(),
-                                          this->command.getDuration(), this->command.getTween(), this->command.getDefer());
+                                          this->command.getTransitionDuration(), this->command.getTween(), this->command.getDefer());
         }
     }
 }

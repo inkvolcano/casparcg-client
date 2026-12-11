@@ -1,6 +1,8 @@
 #include <QtTest>
 #include "CloneGroupRegistry.h"
+#include "Commands/HttpGetCommand.h"
 #include "Commands/PlayoutCommand.h"
+#include "Commands/TemplateCommand.h"
 
 class CloneGroupRegistryTest : public QObject
 {
@@ -81,6 +83,68 @@ private slots:
 
         // The remaining member's cloneGroupId should be cleared.
         QCOMPARE(cmd2.getCloneGroupId(), QString(""));
+    }
+
+    void templateSyncReplacesDataRows()
+    {
+        CloneGroupRegistry registry;
+        TemplateCommand cmd1;
+        TemplateCommand cmd2;
+        registry.registerCommand("grp", &cmd1);
+        registry.registerCommand("grp", &cmd2);
+
+        cmd1.setTemplateDataModels({ KeyValueModel("f0", "Hello") });
+        cmd2.setTemplateDataModels({ KeyValueModel("f0", "Hello") });
+
+        // Each edit syncs; the sibling used to gain a copy of every row.
+        registry.syncFromSource("grp", &cmd1);
+        registry.syncFromSource("grp", &cmd1);
+        QCOMPARE(cmd2.getTemplateDataModels().size(), 1);
+        QCOMPARE(cmd2.getTemplateDataModels().at(0).getValue(), QString("Hello"));
+
+        // A source with no rows leaves the sibling with none.
+        cmd1.setTemplateDataModels({});
+        registry.syncFromSource("grp", &cmd1);
+        QCOMPARE(cmd2.getTemplateDataModels().size(), 0);
+
+        registry.unregisterCommand(&cmd1);
+        registry.unregisterCommand(&cmd2);
+    }
+
+    void httpSyncReplacesDataRows()
+    {
+        CloneGroupRegistry registry;
+        HttpGetCommand cmd1;
+        HttpGetCommand cmd2;
+        registry.registerCommand("grp", &cmd1);
+        registry.registerCommand("grp", &cmd2);
+
+        cmd1.setHttpDataModels({ KeyValueModel("a", "1"), KeyValueModel("b", "2") });
+        registry.syncFromSource("grp", &cmd1);
+        registry.syncFromSource("grp", &cmd1);
+        QCOMPARE(cmd2.getHttpDataModels().size(), 2);
+
+        registry.unregisterCommand(&cmd1);
+        registry.unregisterCommand(&cmd2);
+    }
+
+    void deletingLinkedRowWhileAnotherGroupHasOneMember()
+    {
+        // a and b are linked in "g"; c is alone in "h" (a hand-edited or
+        // older rundown). Deleting a dissolves g, and clearing b's id
+        // re-enters unregisterCommand, which dissolves h under the outer loop:
+        // this used to crash.
+        PlayoutCommand* a = new PlayoutCommand();
+        PlayoutCommand b;
+        PlayoutCommand c;
+        a->setCloneGroupId("g");
+        b.setCloneGroupId("g");
+        c.setCloneGroupId("h");
+
+        delete a;
+
+        QCOMPARE(b.getCloneGroupId(), QString(""));
+        QCOMPARE(c.getCloneGroupId(), QString(""));
     }
 };
 

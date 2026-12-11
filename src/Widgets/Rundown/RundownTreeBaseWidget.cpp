@@ -11,6 +11,8 @@
 #include "Commands/AbstractCommand.h"
 #include "Commands/MovieCommand.h"
 #include "Commands/TemplateCommand.h"
+#include "Commands/HttpGetCommand.h"
+#include "Commands/HttpPostCommand.h"
 #include "Events/Rundown/AllowRemoteTriggeringEvent.h"
 #include "Events/Rundown/RepositoryRundownEvent.h"
 #include "Events/Rundown/RemoveItemFromAutoPlayQueueEvent.h"
@@ -514,11 +516,23 @@ bool RundownTreeBaseWidget::pasteItemPropertiesNoData()
                 if (templateCmd != nullptr)
                     savedModels = templateCmd->getTemplateDataModels();
 
+                HttpGetCommand* httpGetCmd = dynamic_cast<HttpGetCommand*>(widget->getCommand());
+                HttpPostCommand* httpPostCmd = dynamic_cast<HttpPostCommand*>(widget->getCommand());
+                QList<KeyValueModel> savedHttpModels;
+                if (httpGetCmd != nullptr)
+                    savedHttpModels = httpGetCmd->getHttpDataModels();
+                if (httpPostCmd != nullptr)
+                    savedHttpModels = httpPostCmd->getHttpDataModels();
+
                 widget->getCommand()->readProperties(parentValue.second);
 
                 // Restore template data models so variables are preserved.
                 if (templateCmd != nullptr)
                     templateCmd->setTemplateDataModels(savedModels);
+                if (httpGetCmd != nullptr)
+                    httpGetCmd->setHttpDataModels(savedHttpModels);
+                if (httpPostCmd != nullptr)
+                    httpPostCmd->setHttpDataModels(savedHttpModels);
             }
         }
     }

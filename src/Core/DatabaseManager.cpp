@@ -105,6 +105,12 @@ void DatabaseManager::createDatabase()
         }
 #endif
 
+        if (!sql.exec("INSERT INTO Configuration (Name, Value) VALUES('DurationUnit', 'Milliseconds')"))
+        {
+            QSqlDatabase::database().rollback();
+            qFatal("Failed to execute sql query: %s, Error: %s", qPrintable(sql.lastQuery()), qPrintable(sql.lastError().text()));
+        }
+
         sql.prepare("UPDATE Configuration SET Value = :Value "
                     "WHERE Name = 'DatabaseVersion'");
         sql.bindValue(":Value", DATABASE_VERSION);

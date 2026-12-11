@@ -593,7 +593,9 @@ void RundownFileRecorderWidget::updateOscWidget()
 {
     if (this->fileModel.getTime() > 0 && this->fileModel.getFramesPerSecond() > 0 && !this->fileModel.getName().isEmpty())
     {
-        this->widgetOscTime->setTime(this->fileModel.getTime());
+        // file/frame counts frames: the time is frames / fps.
+        const double seconds = this->fileModel.getTime() / this->fileModel.getFramesPerSecond();
+        this->widgetOscTime->setTime(seconds);
         this->widgetOscTime->setFramesPerSecond(this->fileModel.getFramesPerSecond());
 
         // Fire playback progress event for the Now Playing panel
@@ -603,7 +605,7 @@ void RundownFileRecorderWidget::updateOscWidget()
                 0, // file recorder has no videolayer
                 this->model.getLabel().isEmpty() ? this->command.getOutput() : this->model.getLabel(),
                 "RECORDER",
-                this->fileModel.getTime(),
+                seconds,
                 0, 0, 0, // no clip/totalTime for recorder
                 this->fileModel.getFramesPerSecond(),
                 false, false));

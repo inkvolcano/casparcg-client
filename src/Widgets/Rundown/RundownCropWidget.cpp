@@ -343,7 +343,7 @@ void RundownCropWidget::executePlay()
         if (deviceShadow != NULL && deviceShadow->isConnected())
             deviceShadow->setCrop(this->command.getChannel(), this->command.getVideolayer(), this->command.getLeft(),
                                   this->command.getTop(), this->command.getRight(), this->command.getBottom(),
-                                  this->command.getDuration(), this->command.getTween(), this->command.getDefer());
+                                  this->command.getTransitionDuration(), this->command.getTween(), this->command.getDefer());
     }
 
     if (this->markUsedItems)
@@ -373,7 +373,7 @@ void RundownCropWidget::executePlayPreview()
             if (deviceShadow != NULL && deviceShadow->isConnected())
                 deviceShadow->setCrop(model.getPreviewChannel(), this->command.getVideolayer(), this->command.getLeft(),
                                       this->command.getTop(), this->command.getRight(), this->command.getBottom(),
-                                      this->command.getDuration(), this->command.getTween(), this->command.getDefer());
+                                      this->command.getTransitionDuration(), this->command.getTween(), this->command.getDefer());
         }
     }
 }

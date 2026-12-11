@@ -346,6 +346,7 @@ void TemplateCommand::readProperties(boost::property_tree::wptree& pt)
     setAutoLoopDelay(pt.get(L"autoloopdelay", Template::DEFAULT_AUTO_LOOP_DELAY));
     setAutoLoop(pt.get(L"autoloop", Template::DEFAULT_AUTO_LOOP));
 
+    this->models.clear();
     if (pt.count(L"templatedata") > 0)
     {
         for (const boost::property_tree::wptree::value_type &value : pt.get_child(L"templatedata"))

@@ -372,7 +372,7 @@ void RundownGridWidget::executeClearVideolayer()
         if (deviceShadow != NULL && deviceShadow->isConnected())
         {
             for (int i = 1; i <= this->command.getGrid() * this->command.getGrid(); i++)
-                device->clearMixerVideolayer(this->command.getChannel(), i);
+                deviceShadow->clearMixerVideolayer(this->command.getChannel(), i);
         }
     }
 }

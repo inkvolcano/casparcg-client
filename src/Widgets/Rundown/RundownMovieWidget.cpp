@@ -114,7 +114,16 @@ RundownMovieWidget::RundownMovieWidget(const LibraryModel& model, QWidget* paren
         // A Clear Output on our channel (or our exact layer) is a panic action — kill the loop.
         if (deviceName == this->model.getDeviceName() && channel == this->command.getChannel()
             && (videolayer == -1 || videolayer == this->command.getVideolayer()))
+        {
             this->autoLoopController.stop();
+            // Off air: the time standing still now is not a freeze.
+            this->frozenTimer.stop();
+            this->lastTimeChange = 0;
+            this->lastTime = -1;
+            this->cleared = true;
+            if (this->frozen)
+                setFrozen(false);
+        }
     });
     QObject::connect(&EventManager::getInstance(), &EventManager::stopAllAutoLoops, this,
                      [this]() { this->autoLoopController.stop(); });
@@ -640,6 +649,7 @@ void RundownMovieWidget::executePlay()
     this->paused = false;
     this->loaded = false;
     this->playing = true;
+    this->cleared = false;
     this->hasSentAutoPlay = false;
     this->fireAtEndOfClip = false;
 
@@ -787,6 +797,7 @@ void RundownMovieWidget::executeNext()
         this->paused = false;
         this->loaded = false;
         this->playing = true;
+        this->cleared = false;
         this->hasSentAutoPlay = false;
         this->fireAtEndOfClip = false;
 
@@ -1190,6 +1201,7 @@ void RundownMovieWidget::timeSubscriptionReceived(const QString& predicate, cons
 
     this->fileModel.setTime(arguments.at(0).toDouble());
     this->fileModel.setTotalTime(arguments.at(1).toDouble());
+    this->lastTotal = arguments.at(1).toDouble();
 
     // A time that moved: not frozen, and looked at again three seconds on.
     const double time = arguments.at(0).toDouble();
@@ -1218,7 +1230,9 @@ bool RundownMovieWidget::clipTime(double* elapsed, double* total, bool* paused)
 void RundownMovieWidget::checkFrozen()
 {
     const bool now = FrozenRules::isFrozen(QDateTime::currentMSecsSinceEpoch(), this->lastTimeChange, this->lastTime,
-                                           this->fileModel.getTotalTime(), this->playing, this->paused, frozenAfterMs());
+                                           ClipWindow::from(this->lastTime, this->lastTotal, this->fileModel.getClip(),
+                                                            this->fileModel.getTotalClip()).out,
+                                           this->playing && !this->cleared, this->paused, frozenAfterMs());
     if (now != this->frozen)
         setFrozen(now);
 
@@ -1270,7 +1284,12 @@ void RundownMovieWidget::fpsSubscriptionReceived(const QString& predicate, const
 {
     Q_UNUSED(predicate);
 
-    this->fileModel.setFramesPerSecond(arguments.at(0).toDouble());
+    // CasparCG 2.4 sends [numerator * field count, denominator]: [50, 1] for
+    // 50p, [60000, 1001] for 59.94. Divide when the second value is there.
+    double fps = arguments.at(0).toDouble();
+    if (arguments.count() > 1 && arguments.at(1).toDouble() > 0)
+        fps /= arguments.at(1).toDouble();
+    this->fileModel.setFramesPerSecond(fps);
 
     updateOscWidget();
 }
