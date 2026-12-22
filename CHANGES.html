@@ -1481,20 +1481,34 @@ python tools/check-all.py --list    what it would run, and why</code></pre>
 <ul>
 <li>Select any content item and open the <b>Embedded Transform</b> section in the inspector (it starts collapsed to keep the inspector compact &mdash; click its header to expand; the toggle sticks for the session)</li>
 <li>Check any transform property to enable it: Fill, Opacity, Rotation, Anchor, Crop, Clip, Brightness, Contrast, Saturation, Volume</li>
-<li>On play, all enabled transforms are sent as <code>MIXER ... DEFER</code> commands, then <code>MIXER COMMIT</code>, then the content plays &mdash; fully atomic, no visual jumps</li>
-<li>Optional <b>Entrance Animation</b>: animate a property (e.g. fade opacity from 0 to 1) after the content appears</li>
+<li>On play, the item is loaded behind the picture on air, and 0.1 s later all enabled transforms are sent as <code>MIXER ... DEFER</code> commands with <code>MIXER COMMIT</code> and the content plays. The picture on air does not move</li>
+<li>Optional <b>Entrance Animation</b>: animate a property (e.g. fade opacity from 0 to 1) after the content appears. It starts from its From value, whatever the item sets for the same property</li>
+</ul>
+
+<h3>Inside the Item</h3>
+<ul>
+<li>The transforms belong to the item. Every item starts on a clean layer (<code>MIXER c-l CLEAR</code>), so nothing is left of the item before it</li>
+<li>An AutoPlay clip that waits behind another keeps its transforms back until the clip in front ends</li>
+<li>A standalone mixer item (Fill, Opacity and so on) works on what is on air when it is played: play it after the clip, not before</li>
+<li>During a MIX, PUSH, SLIDE or WIPE the server draws both pictures as one layer, so both have the new item&rsquo;s transforms</li>
 </ul>
 
 <h3>Rotation &amp; Anchor</h3>
 <ul>
 <li>Enabling Rotation automatically enables Anchor (pivot point, default center 0.5/0.5)</li>
 <li>Anchor is always sent before Rotation in the AMCP sequence; if Rotation is set without an explicit Anchor, center (0.5, 0.5) is used automatically</li>
+<li>Without a Fill, an item with a Rotation or Anchor stays where it was; it used to go three quarters off the screen</li>
 </ul>
 
 <h3>Absorb &amp; Extract</h3>
 <ul>
 <li><b>Right-click &gt; Absorb Transforms</b>: reads sibling standalone transform items (Fill, Opacity, etc.) on the same channel/layer into the content item's embedded transforms, and removes the absorbed items</li>
-<li><b>Right-click &gt; Extract Transforms</b>: creates standalone transform items (with defer=true) + a Commit item from the embedded transforms, then clears them from the content item</li>
+<li><b>Right-click &gt; Extract Transforms</b>: creates standalone transform items (with defer=true) + a Commit item below the item from its embedded transforms, Clip, Crop and Anchor too, then clears them from the content item. What has no item of its own stays on the item</li>
+</ul>
+
+<h3>Curves</h3>
+<ul>
+<li><code>EaseOutInBack</code>, and the Exponential curves of an entrance, are sent under the names the server has for them. It refused them, and a clip or still with a transition in <code>EaseOutInBack</code> did not play at all</li>
 </ul>
 
 <h3>Compatibility</h3>

@@ -553,12 +553,18 @@ void RundownMovieWidget::executePlay()
     const QSharedPointer<CasparDevice> device = DeviceManager::getInstance().getDeviceByName(this->model.getDeviceName());
     if (device != NULL && device->isConnected())
     {
+        LayerTake take(*device, this->command.getChannel(), this->command.getVideolayer());
         // Apply embedded transforms atomically before content plays.
         if (this->command.getTransform().hasAnyTransform())
         {
             this->command.getTransform().applyDeferred(device.data(),
                 this->command.getChannel(), this->command.getVideolayer());
             this->command.getTransform().commit(device.data(), this->command.getChannel());
+        }
+        else
+        {
+            this->command.getTransform().applyEntranceStart(device.data(),
+                this->command.getChannel(), this->command.getVideolayer());
         }
 
         if (this->loaded)
@@ -597,12 +603,18 @@ void RundownMovieWidget::executePlay()
         const QSharedPointer<CasparDevice>  deviceShadow = DeviceManager::getInstance().getDeviceByName(model.getName());
         if (deviceShadow != NULL && deviceShadow->isConnected())
         {
+            LayerTake take(*deviceShadow, this->command.getChannel(), this->command.getVideolayer());
             // Apply embedded transforms atomically before content plays.
             if (this->command.getTransform().hasAnyTransform())
             {
                 this->command.getTransform().applyDeferred(deviceShadow.data(),
                     this->command.getChannel(), this->command.getVideolayer());
                 this->command.getTransform().commit(deviceShadow.data(), this->command.getChannel());
+            }
+            else
+            {
+                this->command.getTransform().applyEntranceStart(deviceShadow.data(),
+                    this->command.getChannel(), this->command.getVideolayer());
             }
 
             if (this->loaded)
@@ -762,11 +774,27 @@ void RundownMovieWidget::executeNext()
         const QSharedPointer<CasparDevice> device = DeviceManager::getInstance().getDeviceByName(this->model.getDeviceName());
         if (device != NULL && device->isConnected())
         {
+            LayerTake take(*device, this->command.getChannel(), this->command.getVideolayer());
+            if (this->command.getTransform().hasAnyTransform())
+            {
+                this->command.getTransform().applyDeferred(device.data(),
+                    this->command.getChannel(), this->command.getVideolayer());
+                this->command.getTransform().commit(device.data(), this->command.getChannel());
+            }
+            else
+            {
+                this->command.getTransform().applyEntranceStart(device.data(),
+                    this->command.getChannel(), this->command.getVideolayer());
+            }
+
             device->playMovie(this->command.getChannel(), this->command.getVideolayer(), this->command.getVideoName(),
                               this->command.getTransition(), this->command.getTransitionDuration(), this->command.getTween(),
                               this->command.getDirection(), this->command.getSeek(), this->command.getLength(),
                               this->command.getLoop(), false);
 
+            if (this->command.getTransform().entrance.has_value())
+                this->command.getTransform().applyEntrance(device.data(),
+                    this->command.getChannel(), this->command.getVideolayer());
         }
 
         foreach (const DeviceModel& model, DeviceManager::getInstance().getDeviceModels())
@@ -777,10 +805,27 @@ void RundownMovieWidget::executeNext()
             const QSharedPointer<CasparDevice> deviceShadow = DeviceManager::getInstance().getDeviceByName(model.getName());
             if (deviceShadow != NULL && deviceShadow->isConnected())
             {
+                LayerTake take(*deviceShadow, this->command.getChannel(), this->command.getVideolayer());
+                if (this->command.getTransform().hasAnyTransform())
+                {
+                    this->command.getTransform().applyDeferred(deviceShadow.data(),
+                        this->command.getChannel(), this->command.getVideolayer());
+                    this->command.getTransform().commit(deviceShadow.data(), this->command.getChannel());
+                }
+                else
+                {
+                    this->command.getTransform().applyEntranceStart(deviceShadow.data(),
+                        this->command.getChannel(), this->command.getVideolayer());
+                }
+
                 deviceShadow->playMovie(this->command.getChannel(), this->command.getVideolayer(), this->command.getVideoName(),
                                         this->command.getTransition(), this->command.getTransitionDuration(), this->command.getTween(),
                                         this->command.getDirection(), this->command.getSeek(), this->command.getLength(),
                                         this->command.getLoop(), false);
+
+                if (this->command.getTransform().entrance.has_value())
+                    this->command.getTransform().applyEntrance(deviceShadow.data(),
+                        this->command.getChannel(), this->command.getVideolayer());
             }
         }
 
@@ -1315,6 +1360,24 @@ void RundownMovieWidget::updateOscWidget()
         // Update duration label with the length that plays
         QString readable = RundownWidgetHelper::formatSeconds(window.length);
         this->labelDuration->setText(readable.isEmpty() ? QString::fromUtf8("\xe2\x8f\xb1 -") : QString::fromUtf8("\xe2\x8f\xb1 %1").arg(readable));
+
+        // The item waiting behind this clip is taken as it ends.
+        if (this->playing && this->fileModel.getTotalClip() > 0)
+        {
+            const QSharedPointer<CasparDevice> device = DeviceManager::getInstance().getDeviceByName(this->model.getDeviceName());
+            if (device != NULL)
+                device->clipRemaining(this->command.getChannel(), this->command.getVideolayer(), window.remaining, this->command.getLoop());
+
+            foreach (const DeviceModel& model, DeviceManager::getInstance().getDeviceModels())
+            {
+                if (model.getShadow() == "No")
+                    continue;
+
+                const QSharedPointer<CasparDevice> deviceShadow = DeviceManager::getInstance().getDeviceByName(model.getName());
+                if (deviceShadow != NULL)
+                    deviceShadow->clipRemaining(this->command.getChannel(), this->command.getVideolayer(), window.remaining, this->command.getLoop());
+            }
+        }
 
         bool earlyEventFired = false;
         if (this->sendAutoPlay && !this->hasSentAutoPlay)

@@ -2,7 +2,10 @@
 
 #include "Shared.h"
 
+#include "LayerTakes.h"
+
 #include <QtCore/QObject>
+#include <QtCore/QStringList>
 
 class QObject;
 class QTcpSocket;
@@ -30,6 +33,10 @@ class CASPAR_EXPORT AmcpDevice : public QObject
         QString localAddress() const;
 
         Q_SLOT void connectDevice();
+
+        // The server's clip on a layer has remaining seconds to go: what an AutoPlay
+        // item that waits behind it needs to know (see LayerTakes.h).
+        void clipRemaining(int channel, int videolayer, double remaining, bool looping);
 
         // A command was written to the server - only when it really was: not while
         // disconnected, and not while commands are disabled. The as-run log listens
@@ -83,6 +90,19 @@ class CASPAR_EXPORT AmcpDevice : public QObject
         void writeMessage(const QString& message);
 
     private:
+        // Collects what an item sends while it is played, for LayerTakes.
+        friend class LayerTake;
+        void beginTake();
+        void endTake(int channel, int videolayer);
+
+        LayerTakes takes;
+        QTimer* takesTimer = nullptr;
+        bool taking = false;
+        QStringList taken;
+
+        void send(const QStringList& messages);
+        void scheduleTakes();
+
         enum class AmcpDeviceParserState
         {
             ExpectingHeader,
@@ -118,4 +138,29 @@ class CASPAR_EXPORT AmcpDevice : public QObject
         Q_SLOT void readMessage();
         Q_SLOT void setConnected();
         Q_SLOT void setDisconnected();
+};
+
+// An item is played on a layer of a device, for as long as this lives: put it ahead of
+// the item's mixer settings, its content and its entrance.
+class CASPAR_EXPORT LayerTake
+{
+    public:
+        explicit LayerTake(AmcpDevice& device, int channel, int videolayer)
+            : device(device), channel(channel), videolayer(videolayer)
+        {
+            this->device.beginTake();
+        }
+
+        ~LayerTake()
+        {
+            this->device.endTake(this->channel, this->videolayer);
+        }
+
+        LayerTake(const LayerTake&) = delete;
+        LayerTake& operator=(const LayerTake&) = delete;
+
+    private:
+        AmcpDevice& device;
+        int channel = 0;
+        int videolayer = 0;
 };

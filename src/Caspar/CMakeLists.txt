@@ -13,6 +13,7 @@ qt_add_library(caspar
     STATIC
     AmcpDevice.cpp AmcpDevice.h
     CasparDevice.cpp CasparDevice.h
+    LayerTakes.h
     Models/CasparData.cpp Models/CasparData.h
     Models/CasparMedia.cpp Models/CasparMedia.h
     Models/CasparTemplate.cpp Models/CasparTemplate.h
