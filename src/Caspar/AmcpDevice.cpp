@@ -6,6 +6,7 @@
 #include <QtCore5Compat/QTextCodec>
 #include <QtCore/QTimer>
 
+#include <QtNetwork/QHostAddress>
 #include <QtNetwork/QTcpSocket>
 
 AmcpDevice::AmcpDevice(const QString& address, int port, QObject* parent)
@@ -151,6 +152,17 @@ void AmcpDevice::clipRemaining(int channel, int videolayer, double remaining, bo
     scheduleTakes();
 }
 
+void AmcpDevice::frameReport(const QString& address, int channel, const QMap<int, QString>& behind)
+{
+    // The connection knows the server's address without a lookup.
+    const QHostAddress peer = this->socket->peerAddress();
+    if (!this->connected || !peer.isEqual(QHostAddress(address), QHostAddress::TolerantConversion))
+        return;
+
+    send(this->takes.report(channel, behind, nowMs()));
+    scheduleTakes();
+}
+
 void AmcpDevice::scheduleTakes()
 {
     if (this->takesTimer == nullptr)
@@ -179,8 +191,12 @@ void AmcpDevice::send(const QStringList& messages)
     foreach (const QString& message, messages)
     {
         this->socket->write(QString("%1\r\n").arg(message.trimmed()).toUtf8());
-        this->socket->flush();
+    }
+    // In one go: what belongs together should reach the server within one frame.
+    this->socket->flush();
 
+    foreach (const QString& message, messages)
+    {
         emit messageWritten(message);
 
         qDebug("Sent message to %s:%d: %s\\r\\n", qPrintable(this->address), this->port, qPrintable(message.trimmed()));

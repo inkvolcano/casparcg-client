@@ -157,6 +157,15 @@ const QSharedPointer<CasparDevice> DeviceManager::getDeviceByName(const QString&
     return this->devices.value(name);
 }
 
+void DeviceManager::frameReport(const QString& address, const QMap<int, QMap<int, QString>>& channels)
+{
+    for (const QSharedPointer<CasparDevice>& device : this->devices)
+    {
+        for (auto it = channels.begin(); it != channels.end(); ++it)
+            device->frameReport(address, it.key(), it.value());
+    }
+}
+
 bool DeviceManager::isChannelLocked(const QString& deviceName, int channel) const
 {
     if (this->globalLockedChannels.contains(channel))

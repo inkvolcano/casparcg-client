@@ -4,6 +4,7 @@
 // transforms, and the item after that kept them.
 
 #include "../src/Caspar/LayerTakes.h"
+#include "../src/Osc/LoadedBehind.h"
 
 #include <QtCore/QTextStream>
 
@@ -103,6 +104,89 @@ int main(int argc, char* argv[])
         takes.play(1, 10, DIM + clip("B"), 1000);
         expect(takes.pass(clear), { clear }, "a clear drops the item that waited");
         expectDue(takes.nextDeadline(), -1, "nothing comes on after a clear");
+    }
+
+    // The server's reports.
+    {
+        LayerTakes takes;
+        takes.play(1, 10, clip("A"), 0);
+        expect(takes.report(1, { { 10, "" } }, 990), {}, "nothing waits");
+        takes.play(1, 10, DIM + clip("B"), 1000);
+        expect(takes.report(1, { { 10, "" } }, 1010), {}, "the clip is not loaded yet");
+        expect(takes.report(1, { { 10, "ffmpeg" } }, 1030), {}, "loaded, but without a picture yet");
+        expect(takes.report(1, { { 10, "ffmpeg" } }, 1050), {}, "one frame later");
+        expect(takes.poll(1069), {}, "it waits for a report");
+        expect(takes.report(1, { { 11, "" } }, 1070), {}, "one about this layer");
+        expect(takes.report(1, { { 10, "ffmpeg" } }, 1070), DIM + QStringList(GO), "a clip is taken 40 ms after it was loaded");
+        expectDue(takes.nextDeadline(), -1, "once");
+    }
+    for (const QString& producer : { QString("image"), QString("color") })
+    {
+        LayerTakes takes;
+        takes.play(1, 10, clip("A"), 0);
+        takes.play(1, 10, DIM + clip("B"), 1000);
+        expect(takes.report(1, { { 10, producer } }, 1015), DIM + QStringList(GO), "a still and a colour are taken as soon as they are loaded");
+    }
+    {
+        LayerTakes takes;
+        takes.play(1, 10, clip("A"), 0);
+        takes.play(1, 10, DIM + clip("B"), 1000);
+        takes.report(1, { { 10, "html" } }, 1015);
+        expect(takes.report(1, { { 10, "html" } }, 1114), {}, "a page gets the whole wait");
+        expect(takes.report(1, { { 10, "html" } }, 1115), DIM + QStringList(GO), "from when it was loaded");
+    }
+    {
+        LayerTakes takes;
+        takes.play(1, 10, clip("A"), 0);
+        takes.play(1, 10, DIM + clip("B"), 1000);
+        for (qint64 now = 1010; now < 1900; now += 20)
+            expect(takes.report(1, { { 10, "" } }, now) + takes.poll(now), {}, "a clip that opens slowly keeps its settings back");
+        expect(takes.report(1, { { 10, "ffmpeg" } }, 1910), {}, "until it is loaded");
+        expect(takes.report(1, { { 10, "ffmpeg" } }, 1950), DIM + QStringList(GO), "and has a picture");
+    }
+    {
+        LayerTakes takes;
+        takes.play(1, 10, clip("A"), 0);
+        takes.play(1, 10, DIM + clip("B"), 1000);
+        takes.report(1, { { 10, "" } }, 1950);
+        expectDue(takes.nextDeadline(), 2000, "a clip that is never loaded waits a second at most");
+        takes.play(1, 10, DIM + clip("C"), 3000);
+        takes.report(1, { { 10, "" } }, 3020);
+        expectDue(takes.nextDeadline(), 3120, "reports that stop are not waited for");
+    }
+    {
+        LayerTakes takes;
+        takes.play(1, 10, clip("A"), 0);
+        takes.report(1, { { 10, "image" } }, 990);
+        takes.play(1, 10, DIM + clip("B"), 1000);
+        expect(takes.report(1, { { 10, "image" } }, 1010), {}, "what was loaded behind before is not the new clip");
+        expect(takes.report(1, { { 10, "ffmpeg" } }, 1100), DIM + QStringList(GO), "so that waits the whole time");
+    }
+    {
+        LayerTakes takes;
+        takes.play(1, 10, clip("A"), 0);
+        takes.clip(1, 10, 4000, false, 200);
+        takes.play(1, 10, DIM + loaded("B", " AUTO"), 300);
+        expect(takes.report(1, { { 10, "ffmpeg" } }, 4139), {}, "an AUTO item waits for the end of the clip in front");
+        expectDue(takes.nextDeadline(), 4180, "a report is given 40 ms");
+        expect(takes.report(1, { { 10, "ffmpeg" } }, 4150), DIM + QStringList(GO), "it goes with the first report after that");
+    }
+    {
+        LoadedBehind::Channels read;
+        LoadedBehind::read("/channel/1/stage/layer/10/background/producer", "empty", read);
+        LoadedBehind::read("/channel/1/stage/layer/11/background/producer", "transition", read);
+        LoadedBehind::read("/channel/1/stage/layer/11/background/transition/producer", "ffmpeg", read);
+        LoadedBehind::read("/channel/2/stage/layer/1/background/producer", "html", read);
+        LoadedBehind::read("/channel/2/stage/layer/2/foreground/producer", "html", read);
+        LoadedBehind::read("/channel/2/stage/layer/3/background/transition/type", "cut", read);
+        LoadedBehind::read("/channel/2/mixer/audio/volume", "0", read);
+        checks++;
+        const LoadedBehind::Channels expected = { { 1, { { 10, "" }, { 11, "ffmpeg" } } }, { 2, { { 1, "html" } } } };
+        if (read != expected)
+        {
+            failures++;
+            QTextStream(stdout) << "  FAIL  what a report says is loaded\n";
+        }
     }
 
     QTextStream(stdout) << "\n" << (checks - failures) << " passed, " << failures << " failed\n";

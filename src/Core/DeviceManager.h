@@ -32,6 +32,10 @@ class CORE_EXPORT DeviceManager : public QObject
         int getDeviceCount() const;
         const QSharedPointer<CasparDevice> getDeviceByName(const QString& name) const;
 
+        // Hands a server's report of what is loaded behind each layer, by channel and
+        // layer, to its device (see AmcpDevice::frameReport).
+        void frameReport(const QString& address, const QMap<int, QMap<int, QString>>& channels);
+
         bool isChannelLocked(const QString& deviceName, int channel) const;
         void toggleChannelLock(const QString& deviceName, int channel);
         void toggleGlobalChannelLock(int channel);

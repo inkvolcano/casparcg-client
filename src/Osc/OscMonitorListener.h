@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Shared.h"
+#include "LoadedBehind.h"
 #include "OscThread.h"
 
 #include <osc/OscReceivedElements.h>
@@ -24,6 +25,10 @@ class OSC_EXPORT OscMonitorListener : public QObject, public osc::OscPacketListe
 
         Q_SIGNAL void messageReceived(const QString&, const QList<QVariant>&);
 
+        // A server is about to draw a frame, sent as its report arrives instead of with
+        // the next batch. Emitted on the OSC thread.
+        Q_SIGNAL void loadedBehind(const QString& address, const LoadedBehind::Channels& channels);
+
     protected:
         // A malformed datagram makes oscpack throw while parsing, and an exception
         // off the OSC thread is std::terminate. Caught here so one bad UDP packet
@@ -36,6 +41,8 @@ class OSC_EXPORT OscMonitorListener : public QObject, public osc::OscPacketListe
         int batchInterval = 200;
         QMutex eventsMutex;
         QMap<QString, QList<QVariant>> events;
+        // Of the datagram being read, on the OSC thread.
+        LoadedBehind::Channels behind;
         OscThread* thread = nullptr;
         UdpSocket* socket = nullptr;
         SocketReceiveMultiplexer* multiplexer = nullptr;

@@ -55,6 +55,7 @@ void OscMonitorListener::ProcessPacket(const char* data, int size, const IpEndpo
 {
     // See OscControlListener: a malformed datagram throws in the parse, and off
     // the OSC thread that is std::terminate. Dropped rather than fatal.
+    this->behind.clear();
     try
     {
         osc::OscPacketListener::ProcessPacket(data, size, endpoint);
@@ -62,6 +63,14 @@ void OscMonitorListener::ProcessPacket(const char* data, int size, const IpEndpo
     catch (const osc::Exception& e)
     {
         qDebug("Dropped a malformed OSC monitor packet (%d bytes): %s", size, e.what());
+        return;
+    }
+
+    if (!this->behind.isEmpty())
+    {
+        char addressBuffer[256];
+        endpoint.AddressAsString(addressBuffer);
+        emit loadedBehind(QString(addressBuffer), this->behind);
     }
 }
 
@@ -89,6 +98,9 @@ void OscMonitorListener::ProcessMessage(const osc::ReceivedMessage& message, con
         else if (argument.IsString())
             arguments.append(argument.AsString());
     }
+
+    if (!arguments.isEmpty())
+        LoadedBehind::read(message.AddressPattern(), arguments.at(0).toString(), this->behind);
 
     QString eventMessage = QString("%1").arg(message.AddressPattern());
     QString eventPath = QString("%1%2").arg(addressBuffer).arg(message.AddressPattern());

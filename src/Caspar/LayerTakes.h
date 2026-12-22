@@ -12,9 +12,19 @@
 //    content. That takes away what the item before it left and what mixer rows set:
 //    a mixer row works on what is on air when it is played.
 //  - When the settings change under a picture that is on air, the new content is
-//    loaded behind it first and taken PRELOAD_MS later, together with its settings.
+//    loaded behind it first and taken a moment later, together with its settings.
 //  - An AutoPlay item waits behind a running clip (LOADBG ... AUTO). Its settings
 //    wait with it until the clip runs out.
+//
+// Settings and PLAY are separate commands, and a frame drawn between them shows the
+// outgoing picture with the incoming settings. The server sends its OSC report just
+// before it draws the next frame, so what waits goes out as soon as a report arrives:
+// it then has nearly a whole frame to itself. The report also names what is loaded
+// behind each layer, which tells when a clip has been opened. Without reports (OSC
+// monitoring is off, or blocked on the way) the times below are all there is.
+//
+// BEGIN ... COMMIT is no way out: up to 2.5.0 the server drops some short batches and
+// still answers 202 to every command in them.
 //
 // What it cannot do: during a MIX, PUSH, SLIDE or WIPE the server draws the outgoing
 // and the incoming picture as one layer, with one set of settings.
@@ -35,10 +45,24 @@
 class LayerTakes
 {
     public:
-        // How long content is loaded behind the picture on air before it is taken. The
-        // server needs one or two frames to open a clip or a page, and most of one for a
-        // still or a colour, which is enough to tear them from their settings.
+        // How long content is loaded behind the picture on air before it is taken when no
+        // reports arrive. The server needs one or two frames to open a clip or a page, and
+        // most of one for a still or a colour, which is enough to tear them from their
+        // settings.
         static const qint64 PRELOAD_MS = 100;
+
+        // How long a clip takes to decode its first frame once a report shows it.
+        static const qint64 CLIP_READY_MS = 40;
+
+        // The longest wait for content that the reports do not show as loaded.
+        static const qint64 LOADING_MS = 1000;
+
+        // No report for this long: they have stopped.
+        static const qint64 REPORT_MS = 100;
+
+        // How long the item behind a clip waits for a report once it is due. Less than
+        // END_LEAD_MS, so that it is still ahead of the server's own AUTO.
+        static const qint64 REPORT_AT_END_MS = 40;
 
         // How long before the end of a clip the item waiting behind it is taken, so that
         // the client is there before the server's own AUTO, which would show the new clip
@@ -109,6 +133,8 @@ class LayerTakes
             else if (changes && layer.onAir && content.startsWith(play + " "))
             {
                 held.due = now + PRELOAD_MS;
+                // What is behind already would pass for the new content.
+                held.watched = layer.behind.isEmpty();
                 layer.held = held;
                 return QStringList("LOADBG" + content.mid(4));
             }
@@ -237,8 +263,9 @@ class LayerTakes
             std::optional<qint64> next;
             for (const Layer& layer : this->layers)
             {
-                if (layer.held.has_value() && layer.held->due.has_value() && (!next.has_value() || layer.held->due.value() < next.value()))
-                    next = layer.held->due;
+                const std::optional<qint64> at = deadline(layer);
+                if (at.has_value() && (!next.has_value() || at.value() < next.value()))
+                    next = at;
             }
             return next;
         }
@@ -249,13 +276,41 @@ class LayerTakes
             QStringList out;
             for (Layer& layer : this->layers)
             {
-                if (!layer.held.has_value() || !layer.held->due.has_value() || layer.held->due.value() > now)
+                const std::optional<qint64> at = deadline(layer);
+                if (at.has_value() && at.value() <= now)
+                    out.append(release(layer));
+            }
+            return out;
+        }
+
+        // The server is about to draw the next frame of a channel. behind has the producer
+        // that is loaded behind each layer, empty where there is none. Returns what to send
+        // now.
+        QStringList report(int channel, const QMap<int, QString>& behind, qint64 now)
+        {
+            QStringList out;
+            for (auto at = behind.begin(); at != behind.end(); ++at)
+            {
+                const auto it = this->layers.find(qMakePair(channel, at.key()));
+                if (it == this->layers.end())
                     continue;
-                out.append(layer.held->lines);
-                layer.settings = layer.held->settings;
-                layer.onAir = true;
-                layer.clip.reset();
-                layer.held.reset();
+
+                Layer& layer = it.value();
+                layer.behind = at.value();
+                layer.reportedAt = now;
+                if (!layer.held.has_value() || !layer.held->due.has_value())
+                    continue;
+
+                Held& held = layer.held.value();
+                bool ready = held.due.value() <= now;
+                if (held.watched)
+                {
+                    if (!layer.behind.isEmpty() && !held.loadedAt.has_value())
+                        held.loadedAt = now;
+                    ready = held.loadedAt.has_value() && now - held.loadedAt.value() >= readyAfter(layer.behind);
+                }
+                if (ready)
+                    out.append(release(layer));
             }
             return out;
         }
@@ -281,6 +336,9 @@ class LayerTakes
             std::optional<qint64> due;
             // Waits for the end of the clip in front.
             bool behindClip = false;
+            // The reports tell when the content has been loaded.
+            bool watched = false;
+            std::optional<qint64> loadedAt;
         };
 
         struct Layer
@@ -292,7 +350,43 @@ class LayerTakes
             bool onAir = false;
             std::optional<Clip> clip;
             std::optional<Held> held;
+            // The producer behind the picture on air and when, by the last report.
+            QString behind;
+            std::optional<qint64> reportedAt;
         };
+
+        // How long after a report first shows it the content has a picture. A still and a
+        // colour have one from the start; for a page, a route or an input nothing tells.
+        static qint64 readyAfter(const QString& producer)
+        {
+            if (producer == "image" || producer == "color")
+                return 0;
+            return producer == "ffmpeg" ? CLIP_READY_MS : PRELOAD_MS;
+        }
+
+        // When what waits goes out even without a report.
+        static std::optional<qint64> deadline(const Layer& layer)
+        {
+            if (!layer.held.has_value() || !layer.held->due.has_value())
+                return std::nullopt;
+
+            const Held& held = layer.held.value();
+            const qint64 due = held.due.value();
+            if (!layer.reportedAt.has_value())
+                return due;
+            const qint64 longest = held.behindClip ? REPORT_AT_END_MS : LOADING_MS - PRELOAD_MS;
+            return qBound(due, layer.reportedAt.value() + REPORT_MS, due + longest);
+        }
+
+        static QStringList release(Layer& layer)
+        {
+            const QStringList lines = layer.held->lines;
+            layer.settings = layer.held->settings;
+            layer.onAir = true;
+            layer.clip.reset();
+            layer.held.reset();
+            return lines;
+        }
 
         QMap<QPair<int, int>, Layer> layers;
 };

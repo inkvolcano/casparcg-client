@@ -1,5 +1,6 @@
 #include "OscDeviceManager.h"
 #include "DatabaseManager.h"
+#include "DeviceManager.h"
 #include "Global.h"
 
 #include <QtCore/QSharedPointer>
@@ -27,6 +28,8 @@ void OscDeviceManager::initialize()
 
     QString oscMonitorPort = cfg.value("OscMonitorPort", QString());
     this->oscMonitorListener = QSharedPointer<OscMonitorListener>(new OscMonitorListener());
+    QObject::connect(this->oscMonitorListener.data(), &OscMonitorListener::loadedBehind,
+                     &DeviceManager::getInstance(), &DeviceManager::frameReport);
     if (cfg.value("EnableOscInputMonitor", QString()) == "true")
         this->oscMonitorListener->start((oscMonitorPort.isEmpty() == true) ? Osc::DEFAULT_MONITOR_PORT : oscMonitorPort.toInt(), refreshRate);
 

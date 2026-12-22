@@ -38,6 +38,11 @@ class CASPAR_EXPORT AmcpDevice : public QObject
         // item that waits behind it needs to know (see LayerTakes.h).
         void clipRemaining(int channel, int videolayer, double remaining, bool looping);
 
+        // The server is about to draw the next frame of a channel, with this loaded behind
+        // its layers (see LayerTakes.h). address is where the report came from; one from
+        // another server is ignored.
+        void frameReport(const QString& address, int channel, const QMap<int, QString>& behind);
+
         // A command was written to the server - only when it really was: not while
         // disconnected, and not while commands are disabled. The as-run log listens
         // here, because every route that puts something on air ends in one.

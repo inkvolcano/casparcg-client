@@ -1481,7 +1481,8 @@ python tools/check-all.py --list    what it would run, and why</code></pre>
 <ul>
 <li>Select any content item and open the <b>Embedded Transform</b> section in the inspector (it starts collapsed to keep the inspector compact &mdash; click its header to expand; the toggle sticks for the session)</li>
 <li>Check any transform property to enable it: Fill, Opacity, Rotation, Anchor, Crop, Clip, Brightness, Contrast, Saturation, Volume</li>
-<li>On play, the item is loaded behind the picture on air, and 0.1 s later all enabled transforms are sent as <code>MIXER ... DEFER</code> commands with <code>MIXER COMMIT</code> and the content plays. The picture on air does not move</li>
+<li>On play, the item is loaded behind the picture on air, and as soon as it has a picture all enabled transforms are sent as <code>MIXER ... DEFER</code> commands with <code>MIXER COMMIT</code> and the content plays. The picture on air does not move</li>
+<li>The client times this on the status (OSC) reports the server sends before every frame, so that the transforms and the Play land in the same frame. With OSC monitoring off in Settings &gt; OSC, or blocked by a firewall (UDP 6250), it waits 0.1 s instead, and about one hand-over in fifty shows a frame of the old picture with the new transforms</li>
 <li>Optional <b>Entrance Animation</b>: animate a property (e.g. fade opacity from 0 to 1) after the content appears. It starts from its From value, whatever the item sets for the same property</li>
 </ul>
 
