@@ -13,6 +13,37 @@ bool TransformData::hasAnyTransform() const
            keyer.has_value();
 }
 
+std::optional<float> TransformData::entranceStart(const QString& property) const
+{
+    static const QStringList animated = { "opacity", "rotation", "brightness", "contrast", "saturation", "volume" };
+
+    if (!entrance.has_value() || entrance->duration <= 0 || entrance->property != property || !animated.contains(property))
+        return std::nullopt;
+
+    return entrance->from;
+}
+
+TransformData::Anchor TransformData::placedAnchor() const
+{
+    if (anchor.has_value())
+        return *anchor;
+
+    // A rotation without an anchor turns about the middle.
+    if (rotation.has_value() || entranceStart("rotation").has_value())
+        return Anchor{0.5f, 0.5f};
+
+    return Anchor{0, 0};
+}
+
+TransformData::Fill TransformData::placedFill() const
+{
+    if (fill.has_value())
+        return *fill;
+
+    const Anchor at = placedAnchor();
+    return Fill{at.x, at.y, 1, 1, false};
+}
+
 void TransformData::applyDeferred(CasparDevice* device, int channel, int videolayer)
 {
     if (device == nullptr)
@@ -22,10 +53,8 @@ void TransformData::applyDeferred(CasparDevice* device, int channel, int videola
     // CasparCG default.  This prevents stale MIXER state from a previous item
     // leaking into the next one on the same layer.
 
-    if (fill.has_value())
-        device->setFill(channel, videolayer, fill->x, fill->y, fill->scaleX, fill->scaleY, 0, "Linear", true, fill->mipmap);
-    else
-        device->setFill(channel, videolayer, 0, 0, 1, 1, 0, "Linear", true, false);
+    const Fill placed = placedFill();
+    device->setFill(channel, videolayer, placed.x, placed.y, placed.scaleX, placed.scaleY, 0, "Linear", true, placed.mipmap);
 
     if (clip.has_value())
         device->setClipping(channel, videolayer, clip->x, clip->y, clip->width, clip->height, true);
@@ -38,18 +67,15 @@ void TransformData::applyDeferred(CasparDevice* device, int channel, int videola
         device->setCrop(channel, videolayer, 0, 0, 1, 1, true);
 
     // Anchor must be sent before rotation — it sets the pivot point.
-    // If rotation is set but anchor isn't, default to center (0.5, 0.5).
-    if (anchor.has_value())
-        device->setAnchor(channel, videolayer, anchor->x, anchor->y, true);
-    else if (rotation.has_value())
-        device->setAnchor(channel, videolayer, 0.5f, 0.5f, true);
-    else
-        device->setAnchor(channel, videolayer, 0, 0, true);
+    const Anchor pivot = placedAnchor();
+    device->setAnchor(channel, videolayer, pivot.x, pivot.y, true);
 
-    if (rotation.has_value())
-        device->setRotation(channel, videolayer, *rotation, true);
-    else
-        device->setRotation(channel, videolayer, 0, true);
+    // A property the entrance animates starts from the entrance's From value.
+    auto value = [&](const char* property, const std::optional<float>& own, float byDefault) {
+        return entranceStart(property).value_or(own.value_or(byDefault));
+    };
+
+    device->setRotation(channel, videolayer, value("rotation", rotation, 0), true);
 
     if (perspective.has_value())
         device->setPerspective(channel, videolayer,
@@ -61,30 +87,15 @@ void TransformData::applyDeferred(CasparDevice* device, int channel, int videola
     else
         device->setPerspective(channel, videolayer, 0, 0, 1, 0, 1, 1, 0, 1, true, false);
 
-    if (opacity.has_value())
-        device->setOpacity(channel, videolayer, *opacity, true);
-    else
-        device->setOpacity(channel, videolayer, 1, true);
+    device->setOpacity(channel, videolayer, value("opacity", opacity, 1), true);
 
-    if (brightness.has_value())
-        device->setBrightness(channel, videolayer, *brightness, true);
-    else
-        device->setBrightness(channel, videolayer, 1, true);
+    device->setBrightness(channel, videolayer, value("brightness", brightness, 1), true);
 
-    if (contrast.has_value())
-        device->setContrast(channel, videolayer, *contrast, true);
-    else
-        device->setContrast(channel, videolayer, 1, true);
+    device->setContrast(channel, videolayer, value("contrast", contrast, 1), true);
 
-    if (saturation.has_value())
-        device->setSaturation(channel, videolayer, *saturation, true);
-    else
-        device->setSaturation(channel, videolayer, 1, true);
+    device->setSaturation(channel, videolayer, value("saturation", saturation, 1), true);
 
-    if (volume.has_value())
-        device->setVolume(channel, videolayer, *volume, true);
-    else
-        device->setVolume(channel, videolayer, 1, true);
+    device->setVolume(channel, videolayer, value("volume", volume, 1), true);
 
     if (levels.has_value())
         device->setLevels(channel, videolayer, levels->minIn, levels->maxIn, levels->gamma, levels->minOut, levels->maxOut, true);
@@ -96,9 +107,9 @@ void TransformData::applyDeferred(CasparDevice* device, int channel, int videola
         static const QStringList blendNames = {
             "Normal", "Lighten", "Darken", "Multiply", "Average",
             "Add", "Subtract", "Difference", "Negation", "Exclusion",
-            "Screen", "Overlay", "SoftLight", "HardLight", "ColorDodge",
-            "ColorBurn", "LinearDodge", "LinearBurn", "LinearLight",
-            "VividLight", "PinLight", "HardMix", "Reflect", "Glow",
+            "Screen", "Overlay", "Soft_Light", "Hard_Light", "Color_Dodge",
+            "Color_Burn", "Linear_Dodge", "Linear_Burn", "Linear_Light",
+            "Vivid_Light", "Pin_Light", "Hard_Mix", "Reflect", "Glow",
             "Phoenix", "Contrast", "Saturation", "Color", "Luminosity"
         };
         int idx = *blendMode;
@@ -120,6 +131,29 @@ void TransformData::commit(CasparDevice* device, int channel)
 {
     if (device != nullptr)
         device->setCommit(channel);
+}
+
+void TransformData::applyEntranceStart(CasparDevice* device, int channel, int videolayer)
+{
+    if (device == nullptr || !entrance.has_value())
+        return;
+
+    const std::optional<float> from = entranceStart(entrance->property);
+    if (!from.has_value())
+        return;
+
+    if (entrance->property == "opacity")
+        device->setOpacity(channel, videolayer, *from, false);
+    else if (entrance->property == "rotation")
+        device->setRotation(channel, videolayer, *from, false);
+    else if (entrance->property == "brightness")
+        device->setBrightness(channel, videolayer, *from, false);
+    else if (entrance->property == "contrast")
+        device->setContrast(channel, videolayer, *from, false);
+    else if (entrance->property == "saturation")
+        device->setSaturation(channel, videolayer, *from, false);
+    else if (entrance->property == "volume")
+        device->setVolume(channel, videolayer, *from, false);
 }
 
 void TransformData::applyEntrance(CasparDevice* device, int channel, int videolayer)

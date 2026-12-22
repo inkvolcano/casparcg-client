@@ -1,6 +1,7 @@
 #include "CasparDevice.h"
 
 #include "../Common/MediaListing.h"
+#include "../Common/TweenNames.h"
 
 
 #include "StreamCommand.h"
@@ -264,7 +265,7 @@ void CasparDevice::playHtml(int channel, int videolayer, const QString& url, con
         loadHtml(channel, videolayer, url, transition, duration, easing, direction, false, useAuto);
     else
         writeMessage(QString("PLAY %1-%2 [HTML] \"%3\" %4 %5 %6 %7")
-                     .arg(channel).arg(videolayer).arg(url).arg(transition).arg(duration).arg(easing)
+                     .arg(channel).arg(videolayer).arg(url).arg(transition).arg(duration).arg(TweenNames::serverName(easing))
                      .arg(direction));
 }
 
@@ -273,7 +274,7 @@ void CasparDevice::loadHtml(int channel, int videolayer, const QString& url, con
 {
     writeMessage(QString("%1 %2-%3 [HTML] \"%4\" %5 %6 %7 %8 %9")
                  .arg((freezeOnLoad == true) ? "LOAD" : "LOADBG")
-                 .arg(channel).arg(videolayer).arg(url).arg(transition).arg(duration).arg(easing)
+                 .arg(channel).arg(videolayer).arg(url).arg(transition).arg(duration).arg(TweenNames::serverName(easing))
                  .arg(direction)
                  .arg((useAuto == true) ? "AUTO" : ""));
 }
@@ -285,7 +286,7 @@ void CasparDevice::playMovie(int channel, int videolayer, const QString& name, c
         loadMovie(channel, videolayer, name, transition, duration, easing, direction, seek, length, loop, false, useAuto);
     else
         writeMessage(QString("PLAY %1-%2 \"%3\" %4 %5 %6 %7 %8 %9 %10")
-                     .arg(channel).arg(videolayer).arg(name).arg(transition).arg(duration).arg(easing)
+                     .arg(channel).arg(videolayer).arg(name).arg(transition).arg(duration).arg(TweenNames::serverName(easing))
                      .arg(direction)
                      .arg((seek > 0) ? QString("SEEK %1").arg(seek) : "")
                      .arg((length > 0) ? QString("LENGTH %1").arg(length) : "")
@@ -298,7 +299,7 @@ void CasparDevice::loadMovie(int channel, int videolayer, const QString& name, c
 {
     writeMessage(QString("%1 %2-%3 \"%4\" %5 %6 %7 %8 %9 %10 %11 %12")
                  .arg((freezeOnLoad == true) ? "LOAD" : "LOADBG")
-                 .arg(channel).arg(videolayer).arg(name).arg(transition).arg(duration).arg(easing)
+                 .arg(channel).arg(videolayer).arg(name).arg(transition).arg(duration).arg(TweenNames::serverName(easing))
                  .arg(direction)
                  .arg((seek > 0) ? QString("SEEK %1").arg(seek) : "")
                  .arg((length > 0) ? QString("LENGTH %1").arg(length) : "")
@@ -313,7 +314,7 @@ void CasparDevice::playAudio(int channel, int videolayer, const QString& name, c
         loadAudio(channel, videolayer, name, transition, duration, easing, direction, loop, useAuto);
     else
         writeMessage(QString("PLAY %1-%2 \"%3\" %4 %5 %6 %7 %8")
-                     .arg(channel).arg(videolayer).arg(name).arg(transition).arg(duration).arg(easing)
+                     .arg(channel).arg(videolayer).arg(name).arg(transition).arg(duration).arg(TweenNames::serverName(easing))
                      .arg(direction)
                      .arg((loop == true) ? "LOOP" : ""));
 }
@@ -322,7 +323,7 @@ void CasparDevice::loadAudio(int channel, int videolayer, const QString& name, c
                              const QString& easing, const QString& direction, bool loop, bool useAuto)
 {
     writeMessage(QString("LOADBG %1-%2 \"%3\" %4 %5 %6 %7 %8 %9")
-                 .arg(channel).arg(videolayer).arg(name).arg(transition).arg(duration).arg(easing)
+                 .arg(channel).arg(videolayer).arg(name).arg(transition).arg(duration).arg(TweenNames::serverName(easing))
                  .arg(direction)
                  .arg((loop == true) ? "LOOP" : "")
                  .arg((useAuto == true) ? "AUTO" : ""));
@@ -335,7 +336,7 @@ void CasparDevice::playColor(int channel, int videolayer, const QString& color, 
         loadColor(channel, videolayer, color, transition, duration, easing, direction, useAuto);
     else
         writeMessage(QString("PLAY %1-%2 \"%3\" %4 %5 %6 %7")
-                     .arg(channel).arg(videolayer).arg(color).arg(transition).arg(duration).arg(easing)
+                     .arg(channel).arg(videolayer).arg(color).arg(transition).arg(duration).arg(TweenNames::serverName(easing))
                      .arg(direction));
 }
 
@@ -343,7 +344,7 @@ void CasparDevice::loadColor(int channel, int videolayer, const QString& color, 
                              const QString& easing, const QString& direction, bool useAuto)
 {
     writeMessage(QString("LOADBG %1-%2 \"%3\" %4 %5 %6 %7 %8")
-                 .arg(channel).arg(videolayer).arg(color).arg(transition).arg(duration).arg(easing)
+                 .arg(channel).arg(videolayer).arg(color).arg(transition).arg(duration).arg(TweenNames::serverName(easing))
                  .arg(direction)
                  .arg((useAuto == true) ? "AUTO" : ""));
 }
@@ -355,7 +356,7 @@ void CasparDevice::playStill(int channel, int videolayer, const QString& name, c
         loadStill(channel, videolayer, name, transition, duration, easing, direction, useAuto);
     else
         writeMessage(QString("PLAY %1-%2 \"%3\" %4 %5 %6 %7")
-                     .arg(channel).arg(videolayer).arg(name).arg(transition).arg(duration).arg(easing)
+                     .arg(channel).arg(videolayer).arg(name).arg(transition).arg(duration).arg(TweenNames::serverName(easing))
                      .arg(direction));
 }
 
@@ -363,7 +364,7 @@ void CasparDevice::loadStill(int channel, int videolayer, const QString& name, c
                              const QString& easing, const QString& direction, bool useAuto)
 {
     writeMessage(QString("LOADBG %1-%2 \"%3\" %4 %5 %6 %7")
-                 .arg(channel).arg(videolayer).arg(name).arg(transition).arg(duration).arg(easing)
+                 .arg(channel).arg(videolayer).arg(name).arg(transition).arg(duration).arg(TweenNames::serverName(easing))
                  .arg(direction)
                  .arg((useAuto == true) ? "AUTO" : ""));
 }
@@ -465,7 +466,7 @@ void CasparDevice::setBlendMode(int channel, int videolayer, const QString& blen
 void CasparDevice::setGrid(int channel, int grid, int duration, const QString& easing, bool defer)
 {
     writeMessage(QString("MIXER %1 GRID %2 %3 %4 %5")
-                 .arg(channel).arg(grid).arg(duration).arg(easing)
+                 .arg(channel).arg(grid).arg(duration).arg(TweenNames::serverName(easing))
                  .arg((defer == true) ? "DEFER" : ""));
 }
 
@@ -487,7 +488,7 @@ void CasparDevice::setVolume(int channel, int videolayer, float volume, int dura
 {
     writeMessage(QString("MIXER %1-%2 VOLUME %3 %4 %5 %6")
                  .arg(channel).arg(videolayer).arg(volume).arg(duration)
-                 .arg(easing).arg((defer == true) ? "DEFER" : ""));
+                 .arg(TweenNames::serverName(easing)).arg((defer == true) ? "DEFER" : ""));
 }
 
 void CasparDevice::setOpacity(int channel, int videolayer, float opacity, bool defer)
@@ -500,7 +501,7 @@ void CasparDevice::setOpacity(int channel, int videolayer, float opacity, bool d
 void CasparDevice::setOpacity(int channel, int videolayer, float opacity, int duration, const QString& easing, bool defer)
 {
     writeMessage(QString("MIXER %1-%2 OPACITY %3 %4 %5 %6")
-                 .arg(channel).arg(videolayer).arg(opacity).arg(duration).arg(easing)
+                 .arg(channel).arg(videolayer).arg(opacity).arg(duration).arg(TweenNames::serverName(easing))
                  .arg((defer == true) ? "DEFER" : ""));
 }
 
@@ -514,7 +515,7 @@ void CasparDevice::setBrightness(int channel, int videolayer, float brightness, 
 void CasparDevice::setBrightness(int channel, int videolayer, float brightness, int duration, const QString& easing, bool defer)
 {
     writeMessage(QString("MIXER %1-%2 BRIGHTNESS %3 %4 %5 %6")
-                .arg(channel).arg(videolayer).arg(brightness).arg(duration).arg(easing)
+                .arg(channel).arg(videolayer).arg(brightness).arg(duration).arg(TweenNames::serverName(easing))
                 .arg((defer == true) ? "DEFER" : ""));
 }
 
@@ -528,7 +529,7 @@ void CasparDevice::setContrast(int channel, int videolayer, float contrast, bool
 void CasparDevice::setContrast(int channel, int videolayer, float contrast, int duration, const QString& easing, bool defer)
 {
     writeMessage(QString("MIXER %1-%2 CONTRAST %3 %4 %5 %6")
-                 .arg(channel).arg(videolayer).arg(contrast).arg(duration).arg(easing)
+                 .arg(channel).arg(videolayer).arg(contrast).arg(duration).arg(TweenNames::serverName(easing))
                  .arg((defer == true) ? "DEFER" : ""));
 }
 
@@ -542,7 +543,7 @@ void CasparDevice::setSaturation(int channel, int videolayer, float saturation, 
 void CasparDevice::setSaturation(int channel, int videolayer, float saturation, int duration, const QString& easing, bool defer)
 {
     writeMessage(QString("MIXER %1-%2 SATURATION %3 %4 %5 %6")
-                 .arg(channel).arg(videolayer).arg(saturation).arg(duration).arg(easing)
+                 .arg(channel).arg(videolayer).arg(saturation).arg(duration).arg(TweenNames::serverName(easing))
                  .arg((defer == true) ? "DEFER" : ""));
 }
 
@@ -559,7 +560,7 @@ void CasparDevice::setLevels(int channel, int videolayer, float minIn, float max
 {
     writeMessage(QString("MIXER %1-%2 LEVELS %3 %4 %5 %6 %7 %8 %9 %10")
                  .arg(channel).arg(videolayer).arg(minIn).arg(maxIn).arg(gamma).arg(minOut).arg(maxOut)
-                 .arg(duration).arg(easing)
+                 .arg(duration).arg(TweenNames::serverName(easing))
                  .arg((defer == true) ? "DEFER" : ""));
 }
 
@@ -578,7 +579,7 @@ void CasparDevice::setFill(int channel, int videolayer, float positionX, float p
     writeMessage(QString("MIXER %1-%2 MIPMAP %3").arg(channel).arg(videolayer).arg((useMipmap == true) ? "1" : "0"));
     writeMessage(QString("MIXER %1-%2 FILL %3 %4 %5 %6 %7 %8 %9")
                  .arg(channel).arg(videolayer).arg(positionX).arg(positionY).arg(scaleX).arg(scaleY)
-                 .arg(duration).arg(easing)
+                 .arg(duration).arg(TweenNames::serverName(easing))
                  .arg((defer == true) ? "DEFER" : ""));
 }
 
@@ -595,7 +596,7 @@ void CasparDevice::setClipping(int channel, int videolayer, float positionX, flo
 {
     writeMessage(QString("MIXER %1-%2 CLIP %3 %4 %5 %6 %7 %8 %9")
                  .arg(channel).arg(videolayer).arg(positionX).arg(positionY).arg(scaleX).arg(scaleY)
-                 .arg(duration).arg(easing)
+                 .arg(duration).arg(TweenNames::serverName(easing))
                  .arg((defer == true) ? "DEFER" : ""));
 }
 
@@ -610,7 +611,7 @@ void CasparDevice::setCrop(int channel, int videolayer, float upperLeftX, float 
 {
     writeMessage(QString("MIXER %1-%2 CROP %3 %4 %5 %6 %7 %8 %9")
                  .arg(channel).arg(videolayer).arg(upperLeftX).arg(upperLeftY).arg(lowerRightX).arg(lowerRightY)
-                 .arg(duration).arg(easing)
+                 .arg(duration).arg(TweenNames::serverName(easing))
                  .arg((defer == true) ? "DEFER" : ""));
 }
 
@@ -633,7 +634,7 @@ void CasparDevice::setPerspective(int channel, int videolayer, float upperLeftX,
                  .arg(channel).arg(videolayer)
                  .arg(upperLeftX).arg(upperLeftY).arg(upperRightX).arg(upperRightY)
                  .arg(lowerRightX).arg(lowerRightY).arg(lowerLeftX).arg(lowerLeftY)
-                 .arg(duration).arg(easing)
+                 .arg(duration).arg(TweenNames::serverName(easing))
                  .arg((defer == true) ? "DEFER" : ""));
 }
 
@@ -647,7 +648,7 @@ void CasparDevice::setRotation(int channel, int videolayer, float rotation, bool
 void CasparDevice::setRotation(int channel, int videolayer, float rotation, int duration, const QString& easing, bool defer)
 {
     writeMessage(QString("MIXER %1-%2 ROTATION %3 %4 %5 %6")
-                .arg(channel).arg(videolayer).arg(rotation).arg(duration).arg(easing)
+                .arg(channel).arg(videolayer).arg(rotation).arg(duration).arg(TweenNames::serverName(easing))
                 .arg((defer == true) ? "DEFER" : ""));
 }
 
@@ -662,7 +663,7 @@ void CasparDevice::setAnchor(int channel, int videolayer, float positionX, float
 {
     writeMessage(QString("MIXER %1-%2 ANCHOR %3 %4 %5 %6 %7")
                  .arg(channel).arg(videolayer).arg(positionX).arg(positionY)
-                 .arg(duration).arg(easing)
+                 .arg(duration).arg(TweenNames::serverName(easing))
                  .arg((defer == true) ? "DEFER" : ""));
 }
 

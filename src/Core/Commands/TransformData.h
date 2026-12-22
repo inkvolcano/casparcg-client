@@ -51,7 +51,21 @@ public:
     std::optional<Entrance> entrance;
 
     bool hasAnyTransform() const;
+
+    // The fill and anchor an item plays with. The server puts the anchor point
+    // at the fill's position: with an anchor in the middle and the default fill
+    // three quarters of the picture leave the screen at the top left. So an item
+    // without a fill of its own gets one at its anchor and stays where it is.
+    Fill placedFill() const;
+    Anchor placedAnchor() const;
+
+    // The value the entrance starts a property from, if it animates it.
+    std::optional<float> entranceStart(const QString& property) const;
+
     void applyDeferred(CasparDevice* device, int channel, int videolayer);
+    // The entrance's start value for an item with no other transform: only that
+    // property, so mixer items on the layer keep what they set.
+    void applyEntranceStart(CasparDevice* device, int channel, int videolayer);
     void commit(CasparDevice* device, int channel);
     void applyEntrance(CasparDevice* device, int channel, int videolayer);
 

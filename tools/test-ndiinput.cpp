@@ -47,6 +47,10 @@ int main(int argc, char* argv[])
            "PLAY 1-10 [NDI] \"PC (Cam)\"", "no transition: nothing after the name; spaces around the name dropped");
     expect(command("PLAY", 1, 10, "PC (say \"hi\")", "", 0, "", "", false),
            "PLAY 1-10 [NDI] \"PC (say \\\"hi\\\")\"", "a quote inside the name is escaped");
+    expect(command("PLAY", 1, 10, "PC", "MIX", 25, "EaseOutInBack", "RIGHT", false),
+           "PLAY 1-10 [NDI] \"PC\" MIX 25 EaseOutIntBack RIGHT", "a curve goes out under the server's name for it");
+    expect(TweenNames::serverName("EaseInOutExponential"), "EaseInOutExpo", "the exponential curves are Expo on the server");
+    expect(TweenNames::serverName("EaseInOutSine"), "EaseInOutSine", "every other curve has the same name on both sides");
     expect(quoted("A\\B"), "\"A\\\\B\"", "a backslash inside the name is escaped");
 
     // The reply exactly as the 2.5 server sent it.

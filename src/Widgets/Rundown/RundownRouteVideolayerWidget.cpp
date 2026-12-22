@@ -322,6 +322,7 @@ void RundownRouteVideolayerWidget::executePlay()
     const QSharedPointer<CasparDevice> device = DeviceManager::getInstance().getDeviceByName(this->model.getDeviceName());
     if (device != NULL && device->isConnected())
     {
+        LayerTake take(*device, this->command.getChannel(), this->command.getVideolayer());
         if (this->loaded)
             device->play(this->command.getChannel(), this->command.getVideolayer());
         else
@@ -336,6 +337,7 @@ void RundownRouteVideolayerWidget::executePlay()
         const QSharedPointer<CasparDevice>  deviceShadow = DeviceManager::getInstance().getDeviceByName(model.getName());
         if (deviceShadow != NULL && deviceShadow->isConnected())
         {
+            LayerTake take(*deviceShadow, this->command.getChannel(), this->command.getVideolayer());
             if (this->loaded)
                 deviceShadow->play(this->command.getVideolayer(), this->command.getVideolayer());
             else

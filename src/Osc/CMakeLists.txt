@@ -48,6 +48,7 @@ set(OscPackSources
 qt_add_library(osc
     STATIC
     OscControlListener.cpp OscControlListener.h
+    LoadedBehind.h
     OscMonitorListener.cpp OscMonitorListener.h
     OscSender.cpp OscSender.h
     OscThread.cpp OscThread.h

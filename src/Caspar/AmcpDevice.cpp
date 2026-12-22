@@ -1,10 +1,12 @@
 #include "AmcpDevice.h"
 
+#include <QtCore/QDeadlineTimer>
 #include <QtCore/QStringList>
 #include <QtCore/QThread>
 #include <QtCore5Compat/QTextCodec>
 #include <QtCore/QTimer>
 
+#include <QtNetwork/QHostAddress>
 #include <QtNetwork/QTcpSocket>
 
 AmcpDevice::AmcpDevice(const QString& address, int port, QObject* parent)
@@ -114,13 +116,87 @@ const QString& AmcpDevice::getAddress() const
     return this->address;
 }
 
+// Milliseconds on the clock the timers run on.
+static qint64 nowMs()
+{
+    return QDeadlineTimer::current(Qt::PreciseTimer).deadline();
+}
+
 void AmcpDevice::writeMessage(const QString& message)
 {
-    if (this->connected && !this->disableCommands)
+    if (this->taking)
+        this->taken.append(message);
+    else
+    {
+        send(this->takes.pass(message));
+        scheduleTakes();
+    }
+}
+
+void AmcpDevice::beginTake()
+{
+    this->taking = true;
+    this->taken.clear();
+}
+
+void AmcpDevice::endTake(int channel, int videolayer)
+{
+    this->taking = false;
+    send(this->takes.play(channel, videolayer, this->taken, nowMs()));
+    scheduleTakes();
+}
+
+void AmcpDevice::clipRemaining(int channel, int videolayer, double remaining, bool looping)
+{
+    this->takes.clip(channel, videolayer, static_cast<qint64>(qMax(remaining, 0.0) * 1000.0), looping, nowMs());
+    scheduleTakes();
+}
+
+void AmcpDevice::frameReport(const QString& address, int channel, const QMap<int, QString>& behind)
+{
+    // The connection knows the server's address without a lookup.
+    const QHostAddress peer = this->socket->peerAddress();
+    if (!this->connected || !peer.isEqual(QHostAddress(address), QHostAddress::TolerantConversion))
+        return;
+
+    send(this->takes.report(channel, behind, nowMs()));
+    scheduleTakes();
+}
+
+void AmcpDevice::scheduleTakes()
+{
+    if (this->takesTimer == nullptr)
+    {
+        this->takesTimer = new QTimer(this);
+        this->takesTimer->setSingleShot(true);
+        this->takesTimer->setTimerType(Qt::PreciseTimer);
+        QObject::connect(this->takesTimer, &QTimer::timeout, this, [this]() {
+            send(this->takes.poll(nowMs()));
+            scheduleTakes();
+        });
+    }
+
+    const std::optional<qint64> next = this->takes.nextDeadline();
+    if (next.has_value())
+        this->takesTimer->start(static_cast<int>(qMax<qint64>(next.value() - nowMs(), 0)));
+    else
+        this->takesTimer->stop();
+}
+
+void AmcpDevice::send(const QStringList& messages)
+{
+    if (!this->connected || this->disableCommands)
+        return;
+
+    foreach (const QString& message, messages)
     {
         this->socket->write(QString("%1\r\n").arg(message.trimmed()).toUtf8());
-        this->socket->flush();
+    }
+    // In one go: what belongs together should reach the server within one frame.
+    this->socket->flush();
 
+    foreach (const QString& message, messages)
+    {
         emit messageWritten(message);
 
         qDebug("Sent message to %s:%d: %s\\r\\n", qPrintable(this->address), this->port, qPrintable(message.trimmed()));

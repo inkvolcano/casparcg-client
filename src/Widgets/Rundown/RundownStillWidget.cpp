@@ -465,12 +465,18 @@ void RundownStillWidget::executePlay()
     const QSharedPointer<CasparDevice> device = DeviceManager::getInstance().getDeviceByName(this->model.getDeviceName());
     if (device != NULL && device->isConnected())
     {
+        LayerTake take(*device, this->command.getChannel(), this->command.getVideolayer());
         // Apply embedded transforms atomically before content plays.
         if (this->command.getTransform().hasAnyTransform())
         {
             this->command.getTransform().applyDeferred(device.data(),
                 this->command.getChannel(), this->command.getVideolayer());
             this->command.getTransform().commit(device.data(), this->command.getChannel());
+        }
+        else
+        {
+            this->command.getTransform().applyEntranceStart(device.data(),
+                this->command.getChannel(), this->command.getVideolayer());
         }
 
         if (this->loaded)
@@ -494,12 +500,18 @@ void RundownStillWidget::executePlay()
         const QSharedPointer<CasparDevice>  deviceShadow = DeviceManager::getInstance().getDeviceByName(model.getName());
         if (deviceShadow != NULL && deviceShadow->isConnected())
         {
+            LayerTake take(*deviceShadow, this->command.getChannel(), this->command.getVideolayer());
             // Apply embedded transforms atomically before content plays.
             if (this->command.getTransform().hasAnyTransform())
             {
                 this->command.getTransform().applyDeferred(deviceShadow.data(),
                     this->command.getChannel(), this->command.getVideolayer());
                 this->command.getTransform().commit(deviceShadow.data(), this->command.getChannel());
+            }
+            else
+            {
+                this->command.getTransform().applyEntranceStart(deviceShadow.data(),
+                    this->command.getChannel(), this->command.getVideolayer());
             }
 
             if (this->loaded)

@@ -1286,16 +1286,27 @@ Content items (Template, Movie, Still, Audio, HTML, Image Scroller) can carry th
 ### How It Works
 - Select any content item and open the **Embedded Transform** section in the inspector (it starts collapsed to keep the inspector compact — click its header to expand; the toggle sticks for the session)
 - Check any transform property to enable it: Fill, Opacity, Rotation, Anchor, Crop, Clip, Brightness, Contrast, Saturation, Volume
-- On play, all enabled transforms are sent as `MIXER ... DEFER` commands, then `MIXER COMMIT`, then the content plays — fully atomic, no visual jumps
-- Optional **Entrance Animation**: animate a property (e.g. fade opacity from 0 to 1) after the content appears
+- On play, the item is loaded behind the picture on air, and as soon as it has a picture all enabled transforms are sent as `MIXER ... DEFER` commands with `MIXER COMMIT` and the content plays. The picture on air does not move
+- The client times this on the status (OSC) reports the server sends before every frame, so that the transforms and the Play land in the same frame. With OSC monitoring off in Settings > OSC, or blocked by a firewall (UDP 6250), it waits 0.1 s instead, and about one hand-over in fifty shows a frame of the old picture with the new transforms
+- Optional **Entrance Animation**: animate a property (e.g. fade opacity from 0 to 1) after the content appears. It starts from its From value, whatever the item sets for the same property
+
+### Inside the Item
+- The transforms belong to the item. Every item starts on a clean layer (`MIXER c-l CLEAR`), so nothing is left of the item before it
+- An AutoPlay clip that waits behind another keeps its transforms back until the clip in front ends
+- A standalone mixer item (Fill, Opacity and so on) works on what is on air when it is played: play it after the clip, not before
+- During a MIX, PUSH, SLIDE or WIPE the server draws both pictures as one layer, so both have the new item's transforms
 
 ### Rotation & Anchor
 - Enabling Rotation automatically enables Anchor (pivot point, default center 0.5/0.5)
 - Anchor is always sent before Rotation; if Rotation is set without an explicit Anchor, center is used automatically
+- Without a Fill, an item with a Rotation or Anchor stays where it was; it used to go three quarters off the screen
 
 ### Absorb & Extract
 - **Right-click > Absorb Transforms**: reads sibling standalone transform items on the same channel/layer into the content item's embedded transforms, removes the absorbed items
-- **Right-click > Extract Transforms**: creates standalone transform items (with defer=true) + a Commit item from the embedded transforms, then clears them
+- **Right-click > Extract Transforms**: creates standalone transform items (with defer=true) + a Commit item below the item from its embedded transforms, Clip, Crop and Anchor too, then clears them. What has no item of its own stays on the item
+
+### Curves
+- `EaseOutInBack`, and the Exponential curves of an entrance, are sent under the names the server has for them. It refused them, and a clip or still with a transition in `EaseOutInBack` did not play at all
 
 ### Compatibility
 - All 19 standalone transform items remain fully functional — zero changes

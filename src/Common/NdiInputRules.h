@@ -16,6 +16,8 @@
 #include <QtCore/QString>
 #include <QtCore/QStringList>
 
+#include "TweenNames.h"
+
 namespace NdiInputRules
 {
     // AMCP strings are quoted; a quote or backslash inside the name is escaped.
@@ -35,7 +37,7 @@ namespace NdiInputRules
     {
         QString text = QString("%1 %2-%3 [NDI] %4").arg(verb).arg(channel).arg(videolayer).arg(quoted(source.trimmed()));
         if (!transition.isEmpty())
-            text += QString(" %1 %2 %3 %4").arg(transition).arg(duration).arg(tween).arg(direction);
+            text += QString(" %1 %2 %3 %4").arg(transition).arg(duration).arg(TweenNames::serverName(tween)).arg(direction);
         if (lowBandwidth)
             text += " LOW_BANDWIDTH";
         return text.trimmed();

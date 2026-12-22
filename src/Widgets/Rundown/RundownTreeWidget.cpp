@@ -2527,7 +2527,8 @@ void RundownTreeWidget::extractTransforms()
     if (parentItem == nullptr)
         return;
 
-    int insertRow = parentItem->indexOfChild(currentItem);
+    // Below the item: a mixer row works on what is on air when it is played.
+    int insertRow = parentItem->indexOfChild(currentItem) + 1;
     int channel = rundownWidget->getCommand()->getChannel();
     int videolayer = rundownWidget->getCommand()->getVideolayer();
     QString deviceName = rundownWidget->getLibraryModel()->getDeviceName();
@@ -2542,7 +2543,7 @@ void RundownTreeWidget::extractTransforms()
         newWidget->getCommand()->setVideolayer(videolayer);
 
         QTreeWidgetItem* newItem = new QTreeWidgetItem();
-        parentItem->insertChild(insertRow, newItem);
+        parentItem->insertChild(insertRow++, newItem);
         QWidget* qw = dynamic_cast<QWidget*>(newWidget);
         int h = this->treeWidgetRundown->getCompactView() ? Rundown::COMPACT_ITEM_HEIGHT : Rundown::DEFAULT_ITEM_HEIGHT;
         qw->setFixedHeight(h);
@@ -2552,6 +2553,16 @@ void RundownTreeWidget::extractTransforms()
         return newWidget;
     };
 
+    // An item with a rotation or an anchor plays with a fill at its anchor
+    // (TransformData::placedFill); its rows need both to stay in place.
+    if (td->rotation.has_value() || td->anchor.has_value())
+    {
+        const TransformData::Anchor anchor = td->placedAnchor();
+        const TransformData::Fill fill = td->placedFill();
+        td->anchor = anchor;
+        td->fill = fill;
+    }
+
     if (td->fill.has_value())
     {
         auto* w = insertItem(Rundown::FILL);
@@ -2560,6 +2571,7 @@ void RundownTreeWidget::extractTransforms()
         fc->setPositionY(td->fill->y);
         fc->setScaleX(td->fill->scaleX);
         fc->setScaleY(td->fill->scaleY);
+        fc->setUseMipmap(td->fill->mipmap);
         fc->setDefer(true);
     }
 
@@ -2611,16 +2623,57 @@ void RundownTreeWidget::extractTransforms()
         vc->setDefer(true);
     }
 
+    if (td->clip.has_value())
+    {
+        auto* w = insertItem(Rundown::CLIP);
+        ClipCommand* cc = dynamic_cast<ClipCommand*>(w->getCommand());
+        cc->setLeft(td->clip->x);
+        cc->setTop(td->clip->y);
+        cc->setWidth(td->clip->width);
+        cc->setHeight(td->clip->height);
+        cc->setDefer(true);
+    }
+
+    if (td->crop.has_value())
+    {
+        auto* w = insertItem(Rundown::CROP);
+        CropCommand* cc = dynamic_cast<CropCommand*>(w->getCommand());
+        cc->setLeft(td->crop->left);
+        cc->setTop(td->crop->top);
+        cc->setRight(td->crop->right);
+        cc->setBottom(td->crop->bottom);
+        cc->setDefer(true);
+    }
+
+    if (td->anchor.has_value())
+    {
+        auto* w = insertItem(Rundown::ANCHOR);
+        AnchorCommand* ac = dynamic_cast<AnchorCommand*>(w->getCommand());
+        ac->setPositionX(td->anchor->x);
+        ac->setPositionY(td->anchor->y);
+        ac->setDefer(true);
+    }
+
     // Add a Commit item after the extracted transforms.
     if (extracted > 0)
     {
-        insertRow = parentItem->indexOfChild(currentItem); // re-read since items were inserted before
+        // Last, as it brings on the deferred rows above it.
         auto* commitWidget = insertItem(Rundown::COMMIT);
         Q_UNUSED(commitWidget);
     }
 
-    // Clear the embedded transforms.
-    td->clear();
+    // Clear what now has a row; the rest (perspective, levels, blend mode,
+    // keyer, entrance) stays on the item.
+    td->fill.reset();
+    td->clip.reset();
+    td->crop.reset();
+    td->anchor.reset();
+    td->opacity.reset();
+    td->rotation.reset();
+    td->brightness.reset();
+    td->contrast.reset();
+    td->saturation.reset();
+    td->volume.reset();
 
     this->treeWidgetRundown->updateAllGroupWidgets();
     this->treeWidgetRundown->doItemsLayout();
